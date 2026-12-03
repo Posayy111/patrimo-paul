@@ -7,3 +7,5 @@
 *.xlsx
 *.docx
 *.md
+*.json
+!CHANGELOG.md
