@@ -1,0 +1,9 @@
+*.csv.gz
+*.csv
+*.xlsx
+*.txt
+*.zip
+*.pyc
+*.xlsx
+*.docx
+*.md
