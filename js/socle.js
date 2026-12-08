@@ -30,8 +30,8 @@ function nomLigne(id) {
 }
 function srcPhrase(de) { return ({ attente: 'de ta réserve à investir', provisions: 'pris sur tes provisions', garanti: 'pris sur tes livrets', av: 'pris sur ton assurance-vie', exterieur: 'd’un apport extérieur' }[de]) || 'd’un transfert'; }
 /* ---------- État ---------- */
-const S = { ready: false, mode: 'loading', db: null, uid: null, dl: null, plan: null, checklist: { done: {} }, releves: {}, depenses: {}, bourse: {}, sorties: {}, abos: { items: [] }, port: { ops: [], vals: {} }, rows: [], byKey: {}, loadError: '' };
-const UI = { tab: 'accueil', planView: 'projection', edit: null, plus: null, mois: null, selK: null, depAll: false, revAll: false, depView: null, bourseVentes: false, sheet: null, plusFrom: null };
+const S = { ready: false, mode: 'loading', db: null, uid: null, dl: null, plan: null, checklist: { done: {} }, releves: {}, depenses: {}, bourse: {}, sorties: {}, abos: { items: [] }, port: { ops: [], vals: {}, tr: {} }, rows: [], byKey: {}, loadError: '' };
+const UI = { tab: 'accueil', planView: 'projection', edit: null, plus: null, mois: null, selK: null, depAll: false, revAll: false, depView: null, bourseVentes: false, portF: 'tout', sheet: null, plusFrom: null };
 
 /* ---------- Stockage : espace privé du compte, sinon cet appareil ---------- */
 const Q = {};
@@ -133,7 +133,8 @@ function back(label) { return `<button class="back" data-act="back">${esc(label 
 function hint(h) { return h ? `<div class="hint">${h}</div>` : ''; }
 function lblParts(label) { const m = /^(.*?)\s*\((.+)\)\s*$/.exec(String(label)); return m ? [m[1], m[2].charAt(0).toUpperCase() + m[2].slice(1)] : [String(label), '']; }
 function fNum(name, label, value, o) {
-  o = o || {}; const id = 'f-' + name; const val = o.pct ? fp(value) : fv(value);
+  o = o || {}; const id = 'f-' + name;
+  const val = o.vide && !n0(value) ? '' : o.pct ? fp(value) : o.dec ? String(n0(value)).replace('.', ',') : fv(value);
   if (!o.sub) { const [a, b] = lblParts(label); label = a; if (b) o = Object.assign({}, o, { sub: b }); }
   return `<div class="field"><label for="${id}">${esc(label)}${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</label><div class="unit" data-u="${o.pct ? '%' : (o.unit || '€')}"><input class="in${o.pre ? ' prefilled' : ''}" id="${id}" name="${name}" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(val)}"${o.pct ? ' data-pct="1"' : ' data-num="1"'}></div>${hint(o.hint)}</div>`;
 }

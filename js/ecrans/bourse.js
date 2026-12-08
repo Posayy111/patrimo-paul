@@ -11,7 +11,6 @@ function scrBourse() {
   const ph = moisCalc(p, k).ph; const saved = S.bourse[k]; const pre = !saved;
   const LG = lignesPlan(p);
   const rp = ordres(p, pv); const rpOf = (x) => ordres(p, x);
-  const lignesK = LG.map((l) => ({ l, e: etatLigne(l, k) })).sort((a, b) => (a.e.valeur < 0.5) - (b.e.valeur < 0.5) || b.e.valeur - a.e.valeur);
 
   /* D'où vient l'argent du mois */
   const srcs = {}; pv.etapes.forEach((e) => { srcs[e.de] = (srcs[e.de] || 0) + e.montant; });
@@ -77,9 +76,7 @@ function scrBourse() {
     <div class="btns"><button class="btn" data-act="saveBourse">Enregistrer les versements</button>${saved ? '<button class="btn danger" data-act="delBourse">Effacer ce mois</button>' : ''}</div>
     ${cmp}
 
-    <h2>Mes actions</h2>
-    ${lignesK.length ? `<div class="group">${lignesK.map(({ l, e }) => ligneRow(l, e)).join('')}${lignesK.length > 1 ? totalActions(lignesK) : ''}</div>` : ''}
-    <div class="btns"><button class="btn ghost" data-act="opNew">Acheter ou vendre</button>${lignesK.some((x) => x.e.valeur >= 0.5) ? '<button class="btn ghost" data-act="valsEdit">Mettre à jour les valeurs</button>' : ''}</div>
+    ${vueMesActions(k)}
 
     <h2>Performance</h2>
     ${perf}

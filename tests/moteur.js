@@ -15,13 +15,13 @@ function charger() {
   const document = { addEventListener() {}, querySelector: el, querySelectorAll: () => [], documentElement: { dataset: {} }, createElement: () => el(Math.random()), head: { appendChild() {} }, body: { appendChild() {} } };
   const mem = {}; const localStorage = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
   const window = { matchMedia: () => ({ matches: false, addEventListener() {} }), scrollTo() {} };
-  const code = src.replace(/\nboot\(\);?\s*$/m, '\n') + '\n;return { S, UI, normalize, recompute, render, planVierge, ordres, boursePrevu, ceMois, APP_VERSION };';
+  const code = src.replace(/\nboot\(\);?\s*$/m, '\n') + '\n;return { S, UI, normalize, recompute, render, planVierge, ordres, boursePrevu, ceMois, positionLigne, lignesMois, APP_VERSION };';
   const A = new Function('window', 'document', 'localStorage', 'location', 'setTimeout', code)(window, document, localStorage, {}, () => 0);
   A.vue = () => el('#view').innerHTML; return A;
 }
 
 const A = charger(); const S = A.S; const d = JSON.parse(fs.readFileSync(sauvegarde, 'utf8'));
-Object.assign(S, { plan: d.plan, checklist: d.checklist, releves: d.releves || {}, depenses: d.depenses || {}, bourse: d.bourse || {}, sorties: d.sorties || {}, abos: d.abos, port: Object.assign({ ops: [], vals: {} }, d.port), mode: 'local', ready: true });
+Object.assign(S, { plan: d.plan, checklist: d.checklist, releves: d.releves || {}, depenses: d.depenses || {}, bourse: d.bourse || {}, sorties: d.sorties || {}, abos: d.abos, port: Object.assign({ ops: [], vals: {}, tr: {} }, d.port), mode: 'local', ready: true });
 A.normalize(S.plan); A.recompute();
 
 let n = 0, ko = 0; const check = (nom, ok) => { n++; if (!ok) ko++; console.log((ok ? 'OK     ' : 'ÉCHEC  ') + nom); };
@@ -34,6 +34,20 @@ const avant = JSON.stringify(p); check('mise à jour idempotente', A.normalize(p
 const vierge = A.planVierge('2026-12'); check('plan vierge : aucune mise à jour', A.normalize(vierge) === false);
 check('ordres : jamais de vente de bitcoin', S.rows.every((r) => A.ordres(p, A.boursePrevu(p, S.byKey, r.k)).btcVente === undefined));
 check('Ce mois-ci : aucune ligne bitcoin dès décembre 2026', S.rows.filter(des).every((r) => !A.ceMois(p, r.k).some((x) => /bitcoin/i.test(x.txt))));
+
+/* Mes actions : investi, plus-values et frais, sur des cas inventés */
+const proche = (a, b) => Math.abs(a - b) < 0.005;
+const F = [{ k: '2030-01', m: 100, fr: 1 }, { k: '2030-02', m: 200, fr: 0 }];
+let e = A.positionLigne(F, {}, {}, '2030-02');
+check('deux achats : investi frais compris, valeur au prix d’achat', proche(e.investi, 301) && proche(e.valeur, 300) && proche(e.pv, -1) && e.frais === 1);
+const V = { '2030-02': 360 }; const F2 = F.concat({ k: '2030-03', m: -180, fr: 1 });
+e = A.positionLigne(F2, V, {}, '2030-03');
+check('vente de la moitié : la moitié de l’investi part, réalisé net des frais', proche(e.investi, 150.5) && proche(e.realise, 180 - 1 - 150.5) && proche(e.valeur, 180) && e.frais === 2);
+e = A.positionLigne(F2.concat({ k: '2030-04', m: -150, fr: 1 }), Object.assign({ '2030-04': 0 }, V), {}, '2030-04');
+check('tout vendu à perte : plus d’investi, tout passe en réalisé', proche(e.investi, 0) && proche(e.valeur, 0) && proche(e.realise, (180 - 1 - 150.5) + (150 - 1 - 150.5)));
+e = A.positionLigne(F.concat({ k: '2030-03', m: 50, fr: 0 }), {}, { '2030-02': { q: 3, pru: 101 } }, '2030-03');
+check('chiffres Trade Republic : investi = titres × PRU, puis achats suivants', proche(e.investi, 303 + 50) && e.q === 3 && e.pru === 101 && e.trAncien === true);
+check('Mes actions : S&P 500 et Pays émergents parmi les lignes', ['sp500', 'em'].some((id) => A.lignesMois(S.rows[S.rows.length - 1].k).some((x) => x.l.id === id)));
 
 /* Chaque écran produit du HTML sans « Erreur d'affichage » */
 const etats = ['accueil', 'depenses', 'bourse', 'patrimoine'].map((tab) => ({ tab }))

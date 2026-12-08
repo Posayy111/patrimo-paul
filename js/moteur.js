@@ -285,6 +285,31 @@ function perfAt(plan, bourse, rel, ops) {
   return { k: rel.k, N, manquants, actions: A, crypto: Cr, total: T };
 }
 
+/* ---------- Mes actions : une ligne ----------
+   flux : { k, m, fr } (achat m > 0, vente m < 0, fr : frais) ; vals : { mois: valeur en fin de mois } ;
+   tr : { mois: { q, pru } } recopiés de Trade Republic : ils remplacent l'investi calculé.
+   Une vente retire de l'investi la même part que de la valeur : investi × montant vendu ÷ valeur avant la vente. */
+const FRAIS_ORDRE = 1;
+function positionLigne(flux, vals, tr, k) {
+  const ms = [...new Set(flux.map((x) => x.k).concat(Object.keys(vals), Object.keys(tr)))].filter((m) => m <= k).sort();
+  let inv = 0, val = 0, real = 0, achats = 0, frais = 0, kv = null, kt = null;
+  ms.forEach((m) => {
+    flux.filter((x) => x.k === m).sort((a, b) => b.m - a.m).forEach((x) => {
+      const fr = n0(x.fr); frais += fr;
+      if (x.m >= 0) { inv += x.m + fr; val += x.m; achats += x.m; return; }
+      const v = -x.m; const cout = inv * (val > 0.005 ? Math.min(1, v / val) : 1);
+      real += v - fr - cout; inv -= cout; val = Math.max(0, val - v);
+    });
+    if (tr[m] && n0(tr[m].q) > 0) { inv = n0(tr[m].q) * n0(tr[m].pru); kt = m; }
+    if (vals[m] !== undefined) { val = Math.max(0, n0(vals[m])); kv = m; if (val < 0.005) { real -= inv; inv = 0; } }
+  });
+  const t = kt ? tr[kt] : null; const pv = val - inv;
+  return {
+    achats, investi: inv, valeur: val, kv, saisi: kv === k, pv, pct: inv > 0.005 ? pv / inv : 0, realise: real, frais,
+    q: t ? n0(t.q) : 0, pru: t ? n0(t.pru) : 0, kt, trAncien: !!kt && flux.some((x) => x.k > kt && x.k <= k),
+  };
+}
+
 /* ---------- Alertes : les conseils intégrés ---------- */
 function alertes(ctx) {
   const { plan, rows, byKey, releves, depenses, today, fmt } = ctx;

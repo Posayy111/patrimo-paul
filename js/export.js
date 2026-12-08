@@ -105,8 +105,11 @@ async function buildXlsx() {
     return [k, f.N, R(f.actions.valeur), R(f.crypto.valeur), R(t.valeur), R(t.investi), R(t.pv), R(t.hyp), R(t.ecart), t.r, t.rh, f.manquants].concat(...lv.map((x) => [R(x.valeur), R(x.investi), R(x.pv)])); });
   X.utils.book_append_sheet(wb, mkSheet(X, [['Relevé', 'Mois écoulés', 'Valeur PEA et actions', 'Valeur crypto', 'Valeur totale', 'Investi depuis le début', 'Plus-value', 'Valeur selon hypothèses', 'Écart', 'Rendement réel', 'Rendement hypothétique', 'Mois non saisis'].concat(...LG.map((l) => [l.nom + ' : valeur', l.nom + ' : investi', l.nom + ' : plus-value']))].concat(pRows),
     [9, 12, 15, 12, 12, 18, 11, 19, 9, 13, 18, 14].concat(...LG.map(() => [14, 14, 16])), [9, 10]), 'Performance');
-  X.utils.book_append_sheet(wb, mkSheet(X, [['Mois', 'Action', 'Compte', 'Opération', 'Montant', 'Provisions']].concat(S.port.ops.slice().sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : n0(a.n) - n0(b.n))).map((o) => { const l = LG.find((x) => x.id === o.l) || { nom: o.l }; return [o.k, l.nom, nomCompte(l), o.t === 'vente' ? 'Vente' : 'Achat', o.m, o.prov ? 'Oui' : 'Non']; })),
-    [9, 18, 14, 11, 11, 11], []), 'Mes actions');
+  const LP = lignesPort(p); const kP = defMois();
+  X.utils.book_append_sheet(wb, mkSheet(X, [['Action', 'Compte', 'Investi', 'Valeur', 'Latent', 'Latent %', 'Réalisé', 'Frais', 'Titres', 'PRU', 'Titres et PRU au', 'Valeur au']].concat(lignesMois(kP).map(({ l, e }) => [l.nom, nomCompte(l), R(e.investi), R(e.valeur), R(e.pv), e.pct, R(e.realise), e.frais, e.q || '', e.pru || '', e.kt || '', e.kv || ''])),
+    [18, 14, 11, 11, 11, 10, 11, 8, 9, 11, 16, 10], [5]), 'Positions');
+  X.utils.book_append_sheet(wb, mkSheet(X, [['Mois', 'Action', 'Compte', 'Opération', 'Montant', 'Frais', 'Provisions']].concat(S.port.ops.slice().sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : n0(a.n) - n0(b.n))).map((o) => { const l = LP.find((x) => x.id === o.l) || { nom: o.l }; return [o.k, l.nom, nomCompte(l), o.t === 'vente' ? 'Vente' : 'Achat', o.m, n0(o.fr), o.prov ? 'Oui' : 'Non']; })),
+    [9, 18, 14, 11, 11, 8, 11], []), 'Mes actions');
   const sRows = []; Object.keys(S.sorties).sort().forEach((kk) => sortItems(kk).slice().reverse().forEach((x) => sRows.push([x.d, x.t, catS(x.c)[2], n0(x.m)])));
   const wsS = mkSheet(X, [['Date', 'Titre', 'Catégorie', 'Montant']].concat(sRows), [12, 34, 12, 10], []);
   sRows.forEach((_, i) => { const a = X.utils.encode_cell({ r: i + 1, c: 3 }); if (wsS[a]) wsS[a].z = '#,##0.00'; });

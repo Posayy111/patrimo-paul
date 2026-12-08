@@ -72,6 +72,15 @@ with sync_playwright() as pw:
     cm = page.evaluate("S.rows.filter(r => r.k >= '2026-12').map(r => ceMois(S.plan, r.k).map(x => x.txt).join(' ')).join(' ')")
     check('Ce mois-ci : aucune vente de bitcoin', 'bitcoin' not in cm.lower())
 
+    # Mes actions : lignes du DCA, fiche d'une action, frais cochés par défaut
+    t = ecran(page, "UI.tab='bourse'; UI.plus=null; UI.mois=null; UI.sheet=null")
+    check('Mes actions : carte du total et ligne S&P 500', 'latent' in t and 'S&P 500' in page.inner_text('.porte-l'))
+    t = ecran(page, "UI.sheet={type:'ligne', id:'sp500'}")
+    check('fiche S&P 500 : investi, poids, encadré Trade Republic', all(x in t for x in ['Investi', 'Poids', 'Selon Trade Republic']) and not page.query_selector('#l-nom'))
+    ecran(page, "UI.sheet={type:'op', t:'achat'}")
+    check('achat : frais de 1 € cochés par défaut', page.evaluate("document.querySelector('#o-fr').checked"))
+    ecran(page, "UI.sheet=null")
+
     # Exports
     with page.expect_download() as d: page.evaluate('ACT.exportJson()')
     j = json.load(open(d.value.path(), encoding='utf-8'))
@@ -88,7 +97,7 @@ with sync_playwright() as pw:
     # Rendu à 390 px, clair et sombre
     for theme in ('light', 'dark'):
         ctx, page, erreurs = ouvrir(nav, color_scheme=theme)
-        for nom, js in [('accueil', "UI.tab='accueil'"), ('bourse', "UI.tab='bourse'"), ('plan', "UI.tab='plan'"), ('reglages', "UI.tab='plan'; UI.plus='menu'"), ('apropos', "UI.tab='plan'; UI.plus='apropos'")]:
+        for nom, js in [('accueil', "UI.tab='accueil'"), ('bourse', "UI.tab='bourse'"), ('fiche-action', "UI.tab='bourse'; UI.sheet={type:'ligne', id:'sp500'}"), ('achat', "UI.sheet={type:'op', t:'achat'}"), ('sans-fiche', "UI.sheet=null"),('plan', "UI.tab='plan'"), ('reglages', "UI.tab='plan'; UI.plus='menu'"), ('apropos', "UI.tab='plan'; UI.plus='apropos'")]:
             ecran(page, js); page.screenshot(path=os.path.join(CAPTURES, f'{nom}-{theme}.png'), full_page=True)
         check(f'console sans erreur ({theme})', not erreurs); ctx.close()
     nav.close()
